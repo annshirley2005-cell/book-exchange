@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ book.title }} | Community Book Exchange{% endblock %}
+
+{% block content %}
+  <div class="card form-card" style="max-width: 780px; margin-bottom: 1.25rem;">
+    <div class="badges">
+      {% if book.availability_status == 'Available' %}
+        <span class="badge badge-available">Available</span>
+      {% elif book.availability_status == 'Reserved' %}
+        <span class="badge badge-reserved">Reserved</span>
+      {% else %}
+        <span class="badge badge-borrowed">Borrowed</span>
+      {% endif %}
+      <span class="badge badge-neutral">Edition {{ book.edition }}</span>
+      <span class="badge badge-neutral">{{ book.copy_count }} {% if book.copy_count == 1 %}Copy{% else %}Copies{% endif %}</span>
+    </div>
+
+    <h1>{{ book.title }}</h1>
+    <p class="meta"><strong>Author:</strong> {{ book.author }}</p>
+    <p class="meta"><strong>ISBN:</strong> {{ book.isbn }}</p>
+    <p class="meta"><strong>Owner:</strong> {{ book.owner.username }}</p>
+
+    <hr style="border:0; border-top:1px solid var(--border); margin:1rem 0;">
+    <p>{{ book.description|linebreaksbr }}</p>
+
+    <div class="actions">
+      <a href="{% url 'book_list' %}" class="btn btn-secondary">Back to Catalog</a>
+      {% if is_owner %}
+        <a href="{% url 'book_update' book.pk %}" class="btn">Edit Listing</a>
+        <a href="{% url 'book_delete' book.pk %}" class="btn btn-danger">Delete Listing</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Borrow / Swap Inquiry Section -->
+  <div class="card form-card" style="max-width: 780px;">
+    {% if is_owner %}
+      <h2>Borrowing &amp; Swap Inquiries ({{ inquiries|length }})</h2>
+      {% if inquiries %}
+        {% for inquiry in inquiries %}
+          <div class="inquiry-item">
+            <p style="margin:0 0 0.25rem;"><strong>{{ inquiry.requester.username }}</strong> <span class="meta">({{ inquiry.created_at|date:"M d, Y H:i" }})</span></p>
+            <p style="margin:0;">{{ inquiry.message|linebreaksbr }}</p>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="meta">No borrowing inquiries received yet.</p>
+      {% endif %}
+    {% else %}
+      <h2>Request to Borrow or Swap</h2>
+      {% if user.is_authenticated %}
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="{{ borrow_form.message.id_for_label }}">Message to {{ book.owner.username }}</label>
+            {{ borrow_form.message }}
+            {{ borrow_form.message.errors }}
+          </div>
+          <button type="submit" class="btn">Send Borrow Request</button>
+        </form>
+      {% else %}
+        <p class="meta">Please <a href="{% url 'login' %}?next={{ request.path }}">log in</a> to send a borrowing inquiry to {{ book.owner.username }}.</p>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock %}
