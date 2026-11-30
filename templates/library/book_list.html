@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Catalog | Community Book Exchange{% endblock %}
+
+{% block content %}
+  <!-- Dynamic Hero Banner -->
+  <section class="hero">
+    <div class="hero-content">
+      <span class="hero-eyebrow">Resident Study Hub</span>
+      <h1>Share Textbooks, Manuals &amp; Exam Guides</h1>
+      <p class="hero-subtitle">
+        A peer-to-peer academic library for our housing community. List books you've finished,
+        check live availability, and send borrow or swap inquiries directly to owners.
+      </p>
+      <div class="actions">
+        {% if user.is_authenticated %}
+          <a href="{% url 'book_create' %}" class="btn">+ List a Book</a>
+        {% else %}
+          <a href="{% url 'signup' %}" class="btn">Join &amp; List Books</a>
+        {% endif %}
+        <a href="#catalog" class="btn btn-secondary">Browse Catalog</a>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-value">{{ available_count }}</span>
+        <span class="stat-label">Available Now</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ total_books }}</span>
+        <span class="stat-label">Total Listings</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ request_count }}</span>
+        <span class="stat-label">Borrow Inquiries</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Informative Guide -->
+  <section class="info-strip" aria-label="How the exchange works">
+    <div class="info-card">
+      <h3>1. Browse &amp; Filter</h3>
+      <p>Check ISBN, edition, copy count, and live status (Available, Reserved, or Borrowed).</p>
+    </div>
+    <div class="info-card">
+      <h3>2. Request a Swap</h3>
+      <p>Open any book's detail page to send a validated borrowing or swap message to its owner.</p>
+    </div>
+    <div class="info-card">
+      <h3>3. Manage Your Shelf</h3>
+      <p>Only you can edit or remove the books you list—update availability anytime.</p>
+    </div>
+  </section>
+
+  <!-- Catalog & Status Filter -->
+  <div id="catalog" class="page-header">
+    <h1>Book Catalog</h1>
+    <div class="filter-pills" role="group" aria-label="Filter books by status">
+      <a href="?status=all#catalog" class="pill {% if status_filter == 'all' %}active{% endif %}">All ({{ total_books }})</a>
+      <a href="?status=Available#catalog" class="pill {% if status_filter == 'Available' %}active{% endif %}">Available ({{ available_count }})</a>
+      <a href="?status=Reserved#catalog" class="pill {% if status_filter == 'Reserved' %}active{% endif %}">Reserved</a>
+      <a href="?status=Borrowed#catalog" class="pill {% if status_filter == 'Borrowed' %}active{% endif %}">Borrowed</a>
+    </div>
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="card-grid">
+      {% for book in page_obj %}
+        <article class="card book-card">
+          <div class="badges">
+            {% if book.availability_status == 'Available' %}
+              <span class="badge badge-available">Available</span>
+            {% elif book.availability_status == 'Reserved' %}
+              <span class="badge badge-reserved">Reserved</span>
+            {% else %}
+              <span class="badge badge-borrowed">Borrowed</span>
+            {% endif %}
+            <span class="badge badge-neutral">Ed. {{ book.edition }} &middot; {{ book.copy_count }} {% if book.copy_count == 1 %}copy{% else %}copies{% endif %}</span>
+          </div>
+
+          <h2><a href="{% url 'book_detail' book.pk %}">{{ book.title }}</a></h2>
+          <p class="meta"><strong>Author:</strong> {{ book.author }}</p>
+          <p class="meta"><strong>ISBN:</strong> {{ book.isbn }}</p>
+          <p class="meta"><strong>Listed by:</strong> {{ book.owner.username }}</p>
+
+          <div class="actions">
+            <a href="{% url 'book_detail' book.pk %}" class="btn btn-secondary">View Details</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <nav class="pagination" aria-label="Book catalog pagination">
+      {% if page_obj.has_previous %}
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}#catalog">Previous</a>
+      {% else %}
+        <span class="page-link disabled">Previous</span>
+      {% endif %}
+
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <span class="page-link active">{{ num }}</span>
+        {% else %}
+          <a class="page-link" href="?page={{ num }}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}#catalog">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+
+      {% if page_obj.has_next %}
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if status_filter != 'all' %}&status={{ status_filter }}{% endif %}#catalog">Next</a>
+      {% else %}
+        <span class="page-link disabled">Next</span>
+      {% endif %}
+    </nav>
+  {% else %}
+    <div class="card">
+      <p>No books match this filter yet.</p>
+      {% if user.is_authenticated %}
+        <a href="{% url 'book_create' %}" class="btn">List the First Book</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

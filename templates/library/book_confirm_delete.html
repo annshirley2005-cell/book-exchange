@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Book | Community Book Exchange{% endblock %}
+
+{% block content %}
+  <div class="card form-card">
+    <h1>Delete Book Listing</h1>
+    <p>Are you sure you want to remove <strong>{{ book.title }}</strong> by {{ book.author }}?</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="actions">
+        <button type="submit" class="btn btn-danger">Confirm Delete</button>
+        <a href="{% url 'book_detail' book.pk %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

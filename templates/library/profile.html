@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile | Community Book Exchange{% endblock %}
+
+{% block content %}
+  <div class="card form-card">
+    <div class="profile-header">
+      <img class="avatar-lg" src="{{ profile.avatar_url }}" alt="{{ user.username }} avatar">
+      <div>
+        <h1 style="margin:0;">{{ user.username }}</h1>
+        <p class="meta">{{ user.email|default:"No email set" }}</p>
+      </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      {% for field in user_form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+
+      <div class="form-group">
+        <label for="{{ profile_form.avatar.id_for_label }}">Replace Profile Picture</label>
+        {{ profile_form.avatar }}
+        <div class="help-text">Allowed formats: .jpg, .jpeg, .png, .webp. Maximum size: 2 MB.</div>
+        {{ profile_form.avatar.errors }}
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn">Save Profile</button>
+        <a href="{% url 'book_list' %}" class="btn btn-secondary">Back to Catalog</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}
