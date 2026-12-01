@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
 
 from .forms import (
     BookForm,
@@ -163,6 +164,7 @@ def logout_view(request):
 
 
 @login_required
+@never_cache
 def profile_view(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
     old_avatar_name = profile.avatar.name if profile.avatar else None
@@ -172,12 +174,11 @@ def profile_view(request):
         profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=profile)
         if user_form.is_valid() and profile_form.is_valid():
             user_form.save()
-            updated_profile = profile_form.save(commit=False)
-            if 'avatar' in request.FILES and old_avatar_name:
-                old_storage = profile.avatar.storage
+            updated_profile = profile_form.save()
+            if 'avatar' in request.FILES and old_avatar_name and old_avatar_name != updated_profile.avatar.name:
+                old_storage = updated_profile.avatar.storage
                 if old_storage.exists(old_avatar_name):
                     old_storage.delete(old_avatar_name)
-            updated_profile.save()
             messages.success(request, 'Your profile has been updated.')
             return redirect('profile')
     else:
